@@ -1,0 +1,44 @@
+{
+  "name": "stem-ayirici",
+  "productName": "Stem Ayırıcı",
+  "version": "1.0.0",
+  "description": "Yapay zeka ile şarkıları vokal, davul, bas, gitar, piyano ve diğer kanallarına ayıran masaüstü uygulaması.",
+  "author": "Stem Ayırıcı",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:dir": "electron-builder --win --x64 --dir",
+    "dist": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.stemayirici.app",
+    "productName": "Stem Ayırıcı",
+    "executableName": "StemAyirici",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "loading.html", "package.json"],
+    "extraResources": [
+      { "from": "../backend/dist/stem-backend", "to": "backend" },
+      { "from": "../frontend/out", "to": "frontend" },
+      { "from": "../models", "to": "models" }
+    ],
+    "asar": true,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stem Ayırıcı",
+      "artifactName": "StemAyirici-Kurulum-${env.STEM_VARIANT}-${version}.${ext}"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+name: Windows kurulum dosyasi (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: cpu
+            label: Evrensel
+            torch_index: https://download.pytorch.org/whl/cpu
+          - variant: cuda
+            label: NVIDIA
+            torch_index: https://download.pytorch.org/whl/cu128
+    env:
+      STEM_VARIANT: ${{ matrix.label }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Arayuz (Next.js)
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+
+      - name: Python paketleri (${{ matrix.variant }})
+        working-directory: backend
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir torch==2.7.1 torchaudio==2.7.1 --index-url ${{ matrix.torch_index }}
+          pip install --no-cache-dir -r requirements.txt -r requirements-build.txt
+
+      - name: Demucs modelini indir
+        run: python scripts/fetch_model.py
+
+      - name: Backend paketle (PyInstaller)
+        working-directory: backend
+        run: |
+          pyinstaller backend.spec --noconfirm
+          Remove-Item -Recurse -Force build
+
+      - name: Python paketlerini sil (disk yeri)
+        shell: pwsh
+        run: |
+          $site = python -c "import site; print(site.getsitepackages()[0])"
+          Remove-Item -Recurse -Force "$site\torch","$site\nvidia" -ErrorAction SilentlyContinue
+
+      - name: Electron kurulum dosyasi
+        working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win --x64 --dir
+          npx electron-builder --win --x64 --prepackaged dist/win-unpacked
+
+      - name: Tasinabilir surum (.7z)
+        if: always()
+        working-directory: desktop/dist
+        shell: pwsh
+        run: |
+          if (Test-Path win-unpacked) { 7z a -mx=3 "StemAyirici-Tasinabilir-${{ matrix.label }}.7z" win-unpacked | Out-Null }
+
+      - name: Kurulum dosyasini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StemAyirici-${{ matrix.label }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.7z
+          compression-level: 0
+          if-no-files-found: warn

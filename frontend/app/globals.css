@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+body {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(139, 92, 246, 0.10), transparent 60%),
+    #07080b;
+  color: #e5e7eb;
+}
+
+/* Studio-style vertical-ish range slider */
+input[type="range"].fader {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--fader-color, #a78bfa) var(--fill, 50%),
+    #252a37 var(--fill, 50%)
+  );
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"].fader::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(#e5e7eb, #9ca3af);
+  border: 1px solid #0c0e13;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+input[type="range"].fader::-moz-range-thumb {
+  width: 14px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(#e5e7eb, #9ca3af);
+  border: 1px solid #0c0e13;
+}
+input[type="range"].fader:disabled { opacity: 0.4; cursor: not-allowed; }

@@ -1,0 +1,15 @@
+# Web
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+
+# AI stem separation (Meta Demucs)
+# Windows builds install torch/torchaudio first from the CPU or CUDA index (see scripts/build-windows.ps1)
+torch>=2.1
+torchaudio>=2.1
+demucs==4.0.1
+numpy
+soundfile>=0.12
+
+# Bundled ffmpeg binary (MP3/FLAC/WAV decode + MP3 export) – no system ffmpeg required
+imageio-ffmpeg>=0.4.9
