@@ -7,9 +7,6 @@ on:
         description: "Artifactlarin alinacagi workflow run ID"
         required: true
         default: "44721089486"
-  workflow_run:
-    workflows: ["Windows kurulum dosyasi (.exe)"]
-    types: [completed]
 
 jobs:
   publish:
@@ -29,9 +26,9 @@ jobs:
       - name: Mevcut artifactlari indir ve Release'e yukle
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          RUN_ID: ${{ github.event.inputs.run_id || github.event.workflow_run.id }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           mkdir -p /tmp/artifacts
           cd /tmp/artifacts
           gh run download "$RUN_ID" -R Koriiiii/stem-ayirici
-          find . -type f \( -name "*.exe" -o -name "*.7z" \) -print -exec gh release upload v1.0.0 {} -R Koriiiii/stem-ayirici-releases --clobber \;
+          find . -type f \( -name "StemAyirici-*.exe" -o -name "StemAyirici-*.7z" \) -size +50M -size -2040M -print -exec gh release upload v1.0.0 {} -R Koriiiii/stem-ayirici-releases --clobber \;

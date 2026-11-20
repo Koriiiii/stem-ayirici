@@ -14,10 +14,12 @@ jobs:
         include:
           - variant: cpu
             label: Evrensel
+            torch_ver: "2.7.1"
             torch_index: https://download.pytorch.org/whl/cpu
           - variant: cuda
             label: NVIDIA
-            torch_index: https://download.pytorch.org/whl/cu128
+            torch_ver: "2.4.1"
+            torch_index: https://download.pytorch.org/whl/cu121
     env:
       STEM_VARIANT: ${{ matrix.label }}
     steps:
@@ -42,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          pip install --no-cache-dir torch==2.7.1 torchaudio==2.7.1 --index-url ${{ matrix.torch_index }}
+          pip install --no-cache-dir "torch==${{ matrix.torch_ver }}" "torchaudio==${{ matrix.torch_ver }}" --index-url ${{ matrix.torch_index }}
           pip install --no-cache-dir -r requirements.txt -r requirements-build.txt
 
       - name: Demucs modelini indir
@@ -50,9 +52,12 @@ jobs:
 
       - name: Backend paketle (PyInstaller)
         working-directory: backend
+        shell: pwsh
         run: |
           pyinstaller backend.spec --noconfirm
           Remove-Item -Recurse -Force build
+          # Static C++ import libraries (.lib) and symbol files (.pdb) are not needed at runtime
+          Get-ChildItem dist\stem-backend -Recurse -Include *.lib,*.pdb,*.a -ErrorAction SilentlyContinue | Remove-Item -Force
 
       - name: Python paketlerini sil (disk yeri)
         shell: pwsh
@@ -62,26 +67,35 @@ jobs:
 
       - name: Electron kurulum dosyasi
         working-directory: desktop
+        shell: pwsh
         run: |
           npm install
           npx electron-builder --win --x64 --dir
           npx electron-builder --win --x64 --prepackaged dist/win-unpacked
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "NSIS tek dosya kurulum paketi 2 GB sinirina takildi; tasinabilir .7z paketi uretilecek."
+            Remove-Item "dist\StemAyirici-Kurulum-*.exe" -Force -ErrorAction SilentlyContinue
+            $global:LASTEXITCODE = 0
+          }
+          Remove-Item "dist\__uninstaller*.exe" -Force -ErrorAction SilentlyContinue
 
       - name: Tasinabilir surum (.7z)
         if: always()
         working-directory: desktop/dist
         shell: pwsh
         run: |
-          if (Test-Path win-unpacked) { 7z a -mx=3 "StemAyirici-Tasinabilir-${{ matrix.label }}.7z" win-unpacked | Out-Null }
+          if (Test-Path win-unpacked) {
+            7z a -t7z -m0=lzma2 -mx=7 "StemAyirici-Tasinabilir-${{ matrix.label }}.7z" win-unpacked | Out-Null
+          }
 
-      - name: Kurulum dosyasini yukle
+      - name: Kurulum dosyasini yukle (Artifact)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: StemAyirici-${{ matrix.label }}
           path: |
-            desktop/dist/*.exe
-            desktop/dist/*.7z
+            desktop/dist/StemAyirici-*.exe
+            desktop/dist/StemAyirici-*.7z
           compression-level: 0
           if-no-files-found: warn
 
@@ -96,8 +110,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create v1.0.0 -R Koriiiii/stem-ayirici-releases --title "PerdeX AI Stem Ayırıcı & Mikser v1.0.0" --notes "Windows 64-bit Kurulum Dosyaları"
           }
-          Get-ChildItem desktop\dist\*.exe, desktop\dist\*.7z -ErrorAction SilentlyContinue | ForEach-Object {
-            Write-Host "Yukleniyor: $($_.Name)"
+          Get-ChildItem desktop\dist\StemAyirici-*.exe, desktop\dist\StemAyirici-*.7z -ErrorAction SilentlyContinue | Where-Object {
+            $_.Length -gt 50MB -and $_.Length -lt 1990MB
+          } | ForEach-Object {
+            Write-Host "Release'e yukleniyor: $($_.Name) ($([math]::Round($_.Length/1MB, 1)) MB)"
             gh release upload v1.0.0 $_.FullName -R Koriiiii/stem-ayirici-releases --clobber
           }
-

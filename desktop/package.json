@@ -27,6 +27,7 @@
       { "from": "../models", "to": "models" }
     ],
     "asar": true,
+    "compression": "maximum",
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "build/icon.png"
