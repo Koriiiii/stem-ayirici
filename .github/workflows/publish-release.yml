@@ -7,6 +7,9 @@ on:
         description: "Artifactlarin alinacagi workflow run ID"
         required: true
         default: "44721089486"
+  workflow_run:
+    workflows: ["Windows kurulum dosyasi (.exe)"]
+    types: [completed]
 
 jobs:
   publish:
@@ -26,7 +29,7 @@ jobs:
       - name: Mevcut artifactlari indir ve Release'e yukle
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          RUN_ID: ${{ inputs.run_id }}
+          RUN_ID: ${{ github.event.inputs.run_id || github.event.workflow_run.id }}
         run: |
           mkdir -p /tmp/artifacts
           cd /tmp/artifacts
