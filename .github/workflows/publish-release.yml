@@ -1,0 +1,34 @@
+name: Surumu Yayinla (Public Release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Artifactlarin alinacagi workflow run ID"
+        required: true
+        default: "44721089486"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release v1.0.0 olustur (yoksa)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          gh release view v1.0.0 -R Koriiiii/stem-ayirici-releases >/dev/null 2>&1 || \
+          gh release create v1.0.0 -R Koriiiii/stem-ayirici-releases \
+            --title "PerdeX AI Stem Ayırıcı & Mikser v1.0.0 (Windows 64-bit)" \
+            --notes "### PerdeX AI Stem Ayırıcı & Mikser (Windows 10 / 11 64-bit)
+          - **Evrensel Sürüm (\`StemAyirici-Kurulum-Evrensel-1.0.0.exe\`):** AMD, Intel ve tüm bilgisayarlarda işlemci (CPU) ile çalışır.
+          - **NVIDIA Sürümü (\`StemAyirici-Kurulum-NVIDIA-1.0.0.exe\` / \`.7z\`):** NVIDIA GTX/RTX ekran kartlarıyla (CUDA) yüksek hızda çalışır."
+
+      - name: Mevcut artifactlari indir ve Release'e yukle
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mkdir -p /tmp/artifacts
+          cd /tmp/artifacts
+          gh run download "$RUN_ID" -R Koriiiii/stem-ayirici
+          find . -type f \( -name "*.exe" -o -name "*.7z" \) -print -exec gh release upload v1.0.0 {} -R Koriiiii/stem-ayirici-releases --clobber \;
