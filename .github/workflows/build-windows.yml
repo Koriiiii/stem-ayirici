@@ -86,11 +86,12 @@ jobs:
           if-no-files-found: warn
 
       - name: Public Release'e yukle (Koriiiii/stem-ayirici-releases)
-        if: always() && secrets.RELEASE_TOKEN != ''
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         shell: pwsh
         run: |
+          if (-not $env:GH_TOKEN) { exit 0 }
           gh release view v1.0.0 -R Koriiiii/stem-ayirici-releases 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create v1.0.0 -R Koriiiii/stem-ayirici-releases --title "PerdeX AI Stem Ayırıcı & Mikser v1.0.0" --notes "Windows 64-bit Kurulum Dosyaları"
